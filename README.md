@@ -1,111 +1,43 @@
-# Следующий шаг / Next Step
+# Next Step for BB
 
-Предлагает одно следующее сообщение в пустом поле ввода BB после ответа Codex.
-Подсказка остаётся серым текстом, пока вы её не примете.
+[На русском](README.ru.md) · [BB marketplace](https://getbb.app/marketplace/next-step) · [Евгений Смирнов](https://github.com/rutracker152)
 
-- **Tab** — вставить подсказку в черновик и отредактировать.
-- **Esc** — скрыть подсказку для этого ответа.
-- На сенсорном экране подсказку можно принять нажатием; для редактирования коснитесь самого поля.
-- Отправка — обычная кнопка BB или Enter. Плагин не отправляет сообщения автоматически.
+After a Codex reply, Next Step can suggest one follow-up in the empty message box. For example, after discussing questions for a client, you can turn “Draft a 30-minute agenda” into a more specific request before sending it.
 
-Начатые черновики и вложения сохраняются. Пока агент отвечает, подсказки не показываются.
-Если подходящего продолжения нет, Codex может не предлагать следующий шаг.
+![A suggested meeting agenda request in the BB composer, with the Tab key hint](screenshots/suggestion.png)
 
-## Требования
+**Tab** or a tap inserts the suggestion as a draft. **Esc** in the editor dismisses it for this reply in the current tab. Typing hides it. You decide whether to send it. A missing suggestion can simply mean Codex found no useful next step.
 
-- BB **0.49.0 или новее** с Plugin SDK **0.6.132 или новее** и включённым штатным Composer.
-- Команда `bb` доступна в терминале. В BB её можно подключить через Settings → General → Command line.
-- На машине, где выполняется диалог, установлен и авторизован Codex CLI: `codex --version`, `codex login`.
-- Для установки из Git — `git` на машине сервера BB. Зависимости и сборку такой установки выполняет сам BB.
-- Для установки из локальной папки и разработки — Node.js и npm; проверено на Node.js **22.22.3**, npm **10.9.8** и Codex CLI **0.168.0**.
+## Install and enable
 
-Отдельный API-ключ в плагине не настраивается. Каждый пользователь использует собственную авторизацию Codex.
+1. Use BB 0.49+ with the built-in composer and a compatible Plugin SDK (0.6.132+). On the machine running the thread, install Codex CLI and sign in. Check with `codex --version` and `codex login status`.
+2. Install **Next Step** from the BB catalog. For a specific release use `bb plugin install "git:https://github.com/rutracker152/bb-plugin-next-step.git@v0.2.0"` instead. BB needs Git for this source. If BB reports a duplicate ID, check Installed plugins for a local copy first.
+3. In **Settings → Next Step**, turn on **Suggest follow-ups**. In 0.2.0 the default changed to **off**. Check the switch after upgrading. A saved preference can override the default.
+4. Open a completed Codex thread with an empty draft. Suggestions follow the language of your latest message. The insert action uses Russian in a Russian BB interface and English otherwise.
 
-## Установка из GitHub
+![Next Step settings with suggestions enabled](screenshots/settings.png)
 
-Установите текущую версию из ветки `main`:
+## Cost and privacy
 
-```sh
-bb plugin install "git:https://github.com/rutracker152/bb-plugin-next-step.git@main"
-bb next-step status
-```
+When enabled, opening or returning to a completed thread can start an extra `codex exec` request. It uses CLI credentials on that host and can consume quota or incur charges. The plugin does not require its own API key. Keep it off for conversations that must not be sent to that CLI.
 
-BB загрузит исходники, установит зависимости и соберёт плагин. В окне подтверждения проверьте адрес и выбранную версию.
-Плагин включён по умолчанию и работает в диалогах с провайдером Codex.
-Обновления из ветки `main` проверяются и устанавливаются вручную:
+- The request includes up to 1,800 characters from each of the last three user messages and 6,500 from the latest reply. It skips agent-only input parts and attachment files. Text can still contain sensitive information.
+- The plugin uses a separate temporary directory, read-only sandbox and ephemeral session. It requests no shell, web search or subagents. It sets a 35-second generation timeout and removes temporary files on completion.
+- BB stores the most recent suggestion or null, a cache key and a timestamp per thread. The result can be reused for 24 hours. This is a reuse limit, not a deletion deadline. The plugin replaces the entry on regeneration and clears it on a thread deletion event.
+
+## Check or disable
 
 ```sh
-bb plugin outdated
-bb plugin update next-step
-```
-
-## Установка из папки или архива
-
-Распакуйте исходники в постоянную папку и откройте её в терминале:
-
-```sh
-cd bb-plugin-next-step
-npm ci --include=dev
-npm run build
-bb plugin install .
-bb next-step status
-```
-
-Локальная установка использует эту папку как источник. Сохраните её после установки.
-Ожидаемое состояние — `next-step@0.1.0 running` в выводе `bb plugin list`.
-
-## Настройки и команды
-
-Переключатель: **Настройки → Следующий шаг → Подсказка следующего шага**.
-Изменение применяется без перезапуска BB.
-
-```sh
+bb next-step status --json
 bb plugin config next-step set enabled false
-bb plugin config next-step set enabled true
-bb next-step status --json
-```
-
-Состояние включённого плагина без текущего запроса:
-
-```json
-{"enabled":true,"activeRequests":0}
-```
-
-Получить подсказку для последнего ответа без отправки сообщения:
-
-```sh
-bb next-step suggest --thread THREAD_ID --json
-```
-
-Эта команда может выполнить запрос к Codex. Внутри диалога `--thread` можно опустить.
-Чтобы отключить весь плагин, используйте `bb plugin disable next-step`; для удаления — `bb plugin remove next-step`.
-
-## Как обрабатываются данные
-
-Для подсказки выполняется дополнительный запрос к Codex, который расходует доступную квоту или оплачивается по условиям вашей авторизации.
-Плагин передаёт ограниченные отрывки из трёх последних сообщений пользователя и последнего ответа агента.
-Файлы проекта для этого запроса не читаются.
-
-Запрос запускается в отдельной временной папке, с отключёнными shell, веб-поиском и субагентами, и ограничен 35 секундами.
-Основной диалог Codex не возобновляется. Временные файлы запроса удаляются после его завершения.
-Результат, включая отсутствие подсказки, хранится в локальном кэше плагина до 24 часов.
-Текст разговора не пишется в журнал плагина.
-
-## Если подсказка не появилась
-
-Убедитесь, что выбран Codex, ответ завершён, поле ввода пустое и переключатель включён.
-На машине выполнения диалога проверьте `codex --version` и авторизацию `codex login`.
-Состояние и журнал доступны командами:
-
-```sh
-bb next-step status --json
 bb plugin logs next-step -n 20
 ```
 
-Отсутствие подсказки само по себе нормально: модель может решить, что полезного продолжения нет.
-При обновлении BB также проверьте совместимость: отображение подсказки использует DOM-маркеры штатного Composer.
+Set `enabled true` to enable. `bb next-step suggest --thread THREAD_ID --json` can use quota and never sends a message. Check the thread host, Codex login and the built-in composer if suggestions stop appearing. Custom composers may lack the DOM markers this plugin uses.
 
-## Разработка и проверка
+## Development
+
+Use Node.js 22, npm, `bb` and `bb-app`. See [verification notes](RELEASE_CHECK.md).
 
 ```sh
 npm ci --include=dev
@@ -115,18 +47,4 @@ npm run build
 npm run check:clean
 ```
 
-`check:clean` создаёт временные копии исходников без `node_modules` и `dist`, проверяет production-сборку без devDependencies,
-а затем установку и команды плагина в отдельном временном экземпляре BB. Нужны `bb`, `bb-app` и доступ к npm.
-Основная установка BB и её настройки не изменяются. Временный сервер останавливается, а его данные удаляются.
-
-Браузерная проверка требует Chromium (`npx playwright install chromium`), запущенный BB и завершённый диалог Codex:
-
-```sh
-NEXT_STEP_SMOKE_THREAD_ID=THREAD_ID node scripts/browser-smoke.mjs
-```
-
-Скрипт использует `BB_SERVER_URL` и `BB_PROJECT_ID`, проверяет широкую и узкую компоновку с тестовой подсказкой и не отправляет сообщения агенту.
-
-## Лицензия
-
-[MIT](LICENSE). Copyright © 2026 rutracker152.
+[MIT](LICENSE) · [Report a problem](https://github.com/rutracker152/bb-plugin-next-step/issues)

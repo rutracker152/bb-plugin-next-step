@@ -16,7 +16,7 @@ const development = join(temporary, "development");
 const dataDir = join(temporary, "bb-data");
 // In particular, never inherit the user's server, thread, project or CLI credentials.
 const isolatedEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("BB_")));
-const report = { package: "bb-plugin-next-step", version: "0.1.0", node: process.version, checkedAt: new Date().toISOString(), steps: [] };
+const report = { package: "bb-plugin-next-step", version: null, node: process.version, checkedAt: new Date().toISOString(), steps: [] };
 let server;
 let serverOutput = "";
 
@@ -81,7 +81,7 @@ try {
   let daemonPort = await freePort();
   while (daemonPort === serverPort) daemonPort = await freePort();
   const baseUrl = `http://127.0.0.1:${serverPort}`;
-  const serverEnv = { ...isolatedEnv, BB_DATA_DIR: dataDir, BB_TELEMETRY: "false" };
+  const serverEnv = { PATH: isolatedEnv.PATH, HOME: temporary, BB_DATA_DIR: dataDir, BB_TELEMETRY: "false" };
   const cliEnv = { ...serverEnv, BB_SERVER_URL: baseUrl };
   process.stdout.write("Start a separate BB server with an empty data directory\n");
   server = spawn("bb-app", [
@@ -114,7 +114,7 @@ try {
   assert.equal(installed?.app?.bundle?.compatible, true);
   assert.equal(installed.rootDir, production);
   const status = JSON.parse(await run("Run the installed plugin's command", "bb", ["next-step", "status", "--json"], production, cliEnv));
-  assert.deepEqual(status, { enabled: true, activeRequests: 0 });
+  assert.deepEqual(status, { enabled: false, activeRequests: 0 });
   await run("Disable suggestions in the test BB", "bb", ["plugin", "config", "next-step", "set", "enabled", "false"], production, cliEnv);
   const disabled = JSON.parse(await run("Verify the changed setting", "bb", ["next-step", "status", "--json"], production, cliEnv));
   assert.equal(disabled.enabled, false);

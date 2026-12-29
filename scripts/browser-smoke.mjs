@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 
 const server = process.env.BB_SERVER_URL;
-const threadId = process.env.NEXT_STEP_SMOKE_THREAD_ID ?? process.env.BB_THREAD_ID;
+const threadId = process.env.NEXT_STEP_SMOKE_THREAD_ID;
 const projectId = process.env.BB_PROJECT_ID;
-assert(server && threadId && projectId, "Set BB_SERVER_URL, BB_PROJECT_ID and NEXT_STEP_SMOKE_THREAD_ID (an idle Codex thread).");
+assert(server && threadId && projectId, "Set BB_SERVER_URL, BB_PROJECT_ID and NEXT_STEP_SMOKE_THREAD_ID (an empty, disposable test thread with suggestions enabled).");
 const suggestion = "Добавь переключатель подсказок в настройках.";
 const browser = await chromium.launch({ headless: true });
 await mkdir(new URL("../test-results/", import.meta.url), { recursive: true });
@@ -13,7 +13,7 @@ await mkdir(new URL("../test-results/", import.meta.url), { recursive: true });
 try {
   for (const mobile of [false, true]) {
     const context = await browser.newContext(mobile ? {
-      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+      viewport: { width: 375, height: 844 }, isMobile: true, hasTouch: true,
     } : { viewport: { width: 1440, height: 1000 } });
     const page = await context.newPage();
     const errors = [];
@@ -31,7 +31,7 @@ try {
     await ghost.waitFor({ state: "visible", timeout: 15000 });
     assert.equal((await editor.innerText()).trim(), "");
     const bounds = await ghost.boundingBox();
-    assert(bounds && bounds.width > 100 && bounds.x >= 0 && bounds.x + bounds.width <= (mobile ? 390 : 1440));
+    assert(bounds && bounds.width > 100 && bounds.x >= 0 && bounds.x + bounds.width <= (mobile ? 375 : 1440));
     await page.locator("[data-composer-box]").last().screenshot({
       path: new URL(`../test-results/${mobile ? "mobile" : "desktop"}-suggestion.png`, import.meta.url).pathname,
     });

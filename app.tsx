@@ -18,7 +18,8 @@ export function NextStep() {
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
   const [revision, setRevision] = useState(0);
   const threadId = composer.scope.kind === "thread" ? composer.scope.threadId : null;
-  const enabled = !isLoading && values?.enabled !== false && composer.selection?.providerId === "codex";
+  const enabled = !isLoading && values?.enabled === true && composer.selection?.providerId === "codex";
+  const blocked = composer.isRunning || composer.isSubmitting || !composer.isEmpty || composer.text.length > 0;
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
 
   useRealtime("turn-finished", (event) => {
@@ -38,13 +39,14 @@ export function NextStep() {
 
   useEffect(() => {
     const id = ++request.current;
-    if (!enabled || !threadId || composer.isRunning || !composer.isEmpty || document.visibilityState === "hidden") {
+    if (!enabled || !threadId || blocked || document.visibilityState === "hidden") {
       setSuggestion(null);
       return;
     }
     const startedAt = epoch.current;
     let disposed = false;
     const timer = setTimeout(() => {
+      if (document.visibilityState === "hidden" || epoch.current !== startedAt) return;
       rpc.call("suggest", { threadId }).then((result) => {
         if (disposed || id !== request.current || epoch.current !== startedAt || composer.isRunning || !composer.isEmpty) return;
         let dismissed = false;
@@ -53,8 +55,8 @@ export function NextStep() {
       }).catch(() => { if (!disposed) setSuggestion(null); });
     }, 250);
     return () => { disposed = true; clearTimeout(timer); };
-    // Draft edits invalidate the result, but never trigger another paid request for the same turn.
-  }, [threadId, enabled, composer.isRunning, revision, connection, rpc, composer]);
+    // Subscribe to eligibility changes, not every composer render.
+  }, [threadId, enabled, blocked, revision, connection, rpc]);
 
   useEffect(() => {
     const visibilityChanged = () => { if (document.visibilityState === "visible") refresh(); };
@@ -63,13 +65,13 @@ export function NextStep() {
   }, [refresh]);
 
   useEffect(() => {
-    if (!anchor.current || !enabled || !threadId || !suggestion?.text || !suggestion.key || composer.isRunning || composer.isSubmitting || !composer.isEmpty) return;
+    if (!anchor.current || !enabled || !threadId || !suggestion?.text || !suggestion.key || blocked) return;
     return mountGhost(anchor.current, composer, suggestion.text, pluginId, () => {
       epoch.current++;
       try { sessionStorage.setItem(`bb-next-step:${threadId}`, suggestion.key!); } catch { /* optional */ }
       setSuggestion(null);
     });
-  }, [suggestion, enabled, threadId, composer.isRunning, composer.isSubmitting, composer.isEmpty, composer.layout, composer, pluginId]);
+  }, [suggestion, enabled, threadId, blocked, composer.layout, composer, pluginId]);
 
   return <span ref={anchor} data-next-step-anchor="" aria-hidden="true" style={{ display: "none" }} />;
 }

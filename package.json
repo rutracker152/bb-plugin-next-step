@@ -1,9 +1,9 @@
 {
   "name": "bb-plugin-next-step",
-  "version": "0.1.0",
-  "description": "Подсказка следующего сообщения после ответа Codex в BB.",
+  "version": "0.2.0",
+  "description": "Turn a Codex reply into an editable follow-up in BB. Press Tab to insert or Esc to dismiss. Uses additional Codex quota when enabled.",
   "license": "MIT",
-  "author": "rutracker152",
+  "author": "Евгений Смирнов (https://github.com/rutracker152)",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rutracker152/bb-plugin-next-step.git"
@@ -23,7 +23,9 @@
     "dist/",
     "README.md",
     "PLUGIN_OVERVIEW.md",
-    "LICENSE"
+    "LICENSE",
+    "README.ru.md",
+    "screenshots/"
   ],
   "type": "module",
   "engines": {
@@ -31,8 +33,8 @@
     "bbPluginSdk": ">=0.6.132"
   },
   "bb": {
-    "name": "Следующий шаг",
-    "description": "Подсказка следующего сообщения после ответа Codex. Tab — принять, Esc — скрыть.",
+    "name": "Next Step",
+    "description": "Turn a Codex reply into an editable follow-up in BB. Press Tab to insert or Esc to dismiss. Uses additional Codex quota when enabled.",
     "branding": {
       "icon": "Sparkles"
     },
@@ -82,5 +84,20 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:clean": "node scripts/check-clean-install.mjs"
+  },
+  "keywords": [
+    "bb-plugin",
+    "codex",
+    "suggestions",
+    "composer",
+    "keyboard",
+    "follow-up"
+  ],
+  "bbMarketplace": {
+    "category": "thread-content",
+    "screenshots": [
+      "./screenshots/suggestion.png",
+      "./screenshots/settings.png"
+    ]
   }
 }

@@ -14,7 +14,7 @@ function ComposerFixture() {
 }
 
 const slots: RenderedSlot[] = [];
-beforeEach(() => { sessionStorage.clear(); });
+beforeEach(() => { sessionStorage.clear(); document.documentElement.lang = "ru"; });
 afterEach(() => { slots.splice(0).forEach((slot) => slot.lifecycle.unmount()); document.body.innerHTML = ""; });
 
 function setup(options: { text?: string; enabled?: boolean; isRunning?: boolean; attachmentCount?: number; suggest?: () => Promise<{ key: string; text: string }> } = {}) {
@@ -55,6 +55,25 @@ describe("composer suggestion", () => {
     expect(slot.queryByRole("button")).toBeNull();
     await slot.behavior.setComposerText("Отредактированная подсказка");
     expect(slot.inspection.composer.text).toBe("Отредактированная подсказка");
+  });
+
+  it("offers an English insert action and accepts a click without sending", async () => {
+    document.documentElement.lang = "en-US";
+    const { slot } = setup({ suggest: async () => ({ key: "en", text: "Draft an agenda." }) });
+    const button = await slot.findByRole("button", { name: "Insert suggestion: Draft an agenda." });
+    expect(button.title).toContain("Esc to dismiss");
+    fireEvent.click(button);
+    expect(slot.inspection.composer.text).toBe("Draft an agenda.");
+    expect(slot.inspection.composer.submits).toHaveLength(0);
+  });
+
+  it("does not start a delayed request after the tab becomes hidden", async () => {
+    const { suggest } = setup();
+    const state = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      expect(suggest).not.toHaveBeenCalled();
+    } finally { state.mockRestore(); }
   });
 
   it("Esc dismisses the hint for that answer, including after a reconnect", async () => {
@@ -102,7 +121,7 @@ describe("composer suggestion", () => {
     expect(slot.inspection.composer.submits).toHaveLength(0);
   });
 
-  it.each([{ text: "Уже написано" }, { isRunning: true }, { enabled: false }, { attachmentCount: 1 }])(
+  it.each([{ text: "Уже написано" }, { text: "   " }, { isRunning: true }, { enabled: false }, { attachmentCount: 1 }])(
     "never requests a hint for a blocked draft: %j", async (options) => {
       const { slot, suggest } = setup(options);
       await new Promise((resolve) => setTimeout(resolve, 350));

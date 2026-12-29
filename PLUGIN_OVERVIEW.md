@@ -1,19 +1,19 @@
-После завершённого ответа Codex получите один вариант следующего сообщения прямо в пустом поле ввода BB.
-Примите его по Tab, исправьте формулировку и отправьте обычным способом. Esc скрывает предложение для текущего ответа.
+Codex has listed three questions for a client meeting. In the empty message box, you might see “Draft a 30-minute agenda.” Press Tab and add your own detail, such as “Leave five minutes for questions.”
 
-## Управление
+## Getting started
 
-Плагин сохраняет начатые черновики и вложения и не отправляет сообщения автоматически.
-На сенсорном экране подсказку можно принять нажатием. Переключатель находится в настройках «Следующий шаг»;
-команда `bb next-step status` показывает текущее состояние.
+Open Settings → Next Step and turn on **Suggest follow-ups**. Suggestions are off by default in 0.2.0. Open a completed Codex thread with an empty draft. If Codex has no useful follow-up, the box stays empty.
 
-## Требования и расход квоты
+## You decide what to send
 
-Нужны BB 0.49.0 или новее с совместимым Plugin SDK и установленный, авторизованный Codex CLI на машине выполнения диалога.
-Для генерации выполняется дополнительный запрос к Codex с отрывками последних сообщений. Он расходует квоту или оплачивается
-по условиям авторизации Codex. Отдельный API-ключ в плагине не требуется.
+- Press **Tab** or tap the suggestion to insert it. Review it before sending.
+- Press **Esc** in the editor to dismiss it for that reply in the current tab.
+- Start typing to write your own message. The plugin never sends a message for you.
 
-## Поведение
+## Requirements and cost
 
-Результат кэшируется на 24 часа. При отсутствии полезного продолжения подсказки может не быть.
-Во время ответа агента, при наборе своего сообщения и после скрытия по Esc предложение не мешает работе.
+Use the built-in composer in BB 0.49+ and a signed-in Codex CLI on the machine running the thread. Each generation runs a separate Codex request that can use quota or incur charges. Even opening an older thread can trigger one when enabled.
+
+The request includes excerpts of up to three recent user messages and the latest reply. It runs in a temporary directory. BB can reuse the last result for 24 hours.
+
+[English instructions](https://github.com/rutracker152/bb-plugin-next-step#readme) · [Инструкция на русском](https://github.com/rutracker152/bb-plugin-next-step/blob/main/README.ru.md)

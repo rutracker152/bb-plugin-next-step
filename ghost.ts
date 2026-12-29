@@ -44,14 +44,15 @@ export function mountGhost(
   overlay.setAttribute("aria-live", "polite");
   const button = document.createElement("button");
   button.type = "button";
-  button.title = "Tab — принять подсказку · Esc — скрыть";
-  button.setAttribute("aria-label", `Принять подсказку: ${text}`);
+  const ru = /^ru(?:-|$)/i.test(document.documentElement.lang || navigator.language);
+  button.title = ru ? "Tab — принять подсказку · Esc — скрыть" : "Tab to insert · Esc to dismiss";
+  button.setAttribute("aria-label", `${ru ? "Принять подсказку" : "Insert suggestion"}: ${text}`);
   const label = document.createElement("span");
   label.className = "next-step-text";
   label.textContent = text;
   const key = document.createElement("span");
   key.className = "next-step-key";
-  key.textContent = window.matchMedia?.("(pointer: coarse)").matches ? "Вставить" : "Tab";
+  key.textContent = window.matchMedia?.("(pointer: coarse)").matches ? (ru ? "Вставить" : "Insert") : "Tab";
   key.setAttribute("aria-hidden", "true");
   button.append(label, key);
   overlay.append(button);
@@ -60,7 +61,7 @@ export function mountGhost(
 
   const canUse = () => !disposed && composer.isEmpty && !composer.isRunning && !composer.isSubmitting &&
     composer.selection?.providerId === "codex" && editor.isConnected && editor.isContentEditable !== false &&
-    !editor.textContent?.trim() && !region.closest('[aria-hidden="true"], [inert]') &&
+    !editor.textContent && !region.closest('[aria-hidden="true"], [inert]') &&
     !root.querySelector('[data-promptbox-typeahead-menu]');
 
   function position() {
@@ -103,7 +104,7 @@ export function mountGhost(
     if (!canUse()) return;
     let inserted = false;
     composer.replace((draft) => {
-      if (draft.text.trim() || draft.mentions.length || draft.attachments.length) return draft;
+      if (draft.text || draft.mentions.length || draft.attachments.length) return draft;
       inserted = true;
       return { text, mentions: [] };
     });
